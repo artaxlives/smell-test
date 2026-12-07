@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smell Test — a surface check for generated UI</title>
+<style>
+:root { color-scheme: light; --ink:#182b29; --muted:#60716d; --line:#d7e0da; --paper:#f6f8f4; --green:#244d3b; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+header { border-bottom:1px solid var(--line); padding:22px 4vw; display:flex; justify-content:space-between; align-items:center; }
+.brand { font-weight:800; font-size:21px; letter-spacing:-.7px; display:flex; gap:12px; align-items:center; }
+.mark { display:inline-grid; place-items:center; width:32px; height:32px; border:2px solid var(--ink); font:700 18px monospace; }
+.header-note,.eyebrow { font:12px/1.4 monospace; text-transform:uppercase; letter-spacing:1.4px; }
+main { max-width:1500px; margin:auto; padding:40px 4vw; }
+.intro { display:flex; justify-content:space-between; gap:40px; align-items:flex-end; margin-bottom:32px; }
+h1 { font-size:clamp(36px,4vw,56px); line-height:1.1; letter-spacing:-2.5px; margin:12px 0 16px; font-weight:650; }
+.intro p { max-width:620px; color:var(--muted); margin:0; }
+.stamp { border:1px solid var(--line); padding:12px 16px; font:13px/1.8 monospace; white-space:nowrap; }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.13fr); gap:24px; align-items:start; }
+.panel { background:white; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+.panel-head { display:flex; align-items:center; justify-content:space-between; padding:18px 20px; gap:12px; border-bottom:1px solid var(--line); }
+h2 { font-size:16px; margin:0; font-weight:650; }
+.meta { color:var(--muted); font:12px monospace; }
+.editor-tools { padding:12px 20px; background:#eef2ed; display:flex; justify-content:space-between; font:12px monospace; color:var(--muted); }
+textarea { display:block; width:100%; height:560px; resize:vertical; border:0; padding:20px; background:#192b28; color:#dce9d5; font:13px/1.8 ui-monospace,SFMono-Regular,Consolas,monospace; tab-size:2; border-radius:0; }
+textarea:focus { outline:3px solid #b2cc77; outline-offset:-3px; }
+.actions { display:flex; padding:16px 20px; gap:10px; align-items:center; }
+button { font-family:inherit; font-size:14px; font-weight:600; cursor:pointer; padding:11px 18px; border:1px solid var(--line); background:white; color:var(--ink); border-radius:4px; }
+button:hover { background:#edf2e9; }
+button:focus-visible { outline:3px solid #92b762; outline-offset:3px; }
+#analyze { background:var(--green); color:white; border-color:var(--green); }
+#analyze:hover { background:#173c2b; }
+.privacy { margin:14px 0; font-size:13px; color:var(--muted); }
+.summary { display:grid; grid-template-columns:repeat(3,1fr); border-bottom:1px solid var(--line); }
+.stat { padding:16px 20px; border-right:1px solid var(--line); }
+.stat:last-child { border:0; }
+.stat strong { display:block; font-size:30px; line-height:1.2; font-weight:550; letter-spacing:-1px; }
+.stat span { font-size:12px; color:var(--muted); }
+.stat:first-child strong { color:#a34b26; }
+.report-note { padding:12px 20px; margin:0; font-size:12px; color:var(--muted); background:#f8faf7; border-bottom:1px solid var(--line); }
+#results { max-height:590px; overflow:auto; }
+.rule-row { padding:15px 20px; border-bottom:1px solid #e6ebe6; }
+.rule-row:last-child { border-bottom:0; }
+.rule-top { display:flex; gap:10px; align-items:center; }
+.rule-title { flex:1; font-size:14px; font-weight:600; }
+.rule-state { font:11px monospace; text-transform:uppercase; color:#547461; min-width:55px; }
+[data-status="flagged"] .rule-state { color:#a34b26; }
+.severity { font:11px monospace; border:1px solid #d9dfd8; border-radius:3px; padding:2px 6px; color:#63706a; }
+[data-status="flagged"][data-severity="high"] .severity { background:#fae9e1; color:#9b3f23; border-color:#f0cdbb; }
+.rule-detail { font-size:12px; color:var(--muted); margin:5px 0 0 65px; }
+.match-snippet { display:block; white-space:pre-wrap; overflow-wrap:anywhere; background:#f5f4ed; border-left:2px solid #c59e5c; padding:7px 10px; margin:9px 0 0 65px; color:#695334; font:12px/1.5 monospace; }
+footer { display:flex; justify-content:space-between; gap:20px; color:var(--muted); border-top:1px solid var(--line); margin-top:32px; padding-top:18px; font-size:12px; }
+@media(max-width:800px) { .workspace { grid-template-columns:1fr; } .stamp { display:none; } main { padding:28px 20px; } header { padding:18px 20px; } .header-note { font-size:10px; } textarea { height:390px; } #results { max-height:none; } footer { display:block; } }
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">≈</span>smell test</div><span class="header-note">Local input. Actual matches.</span></header>
+<main>
+<section class="intro"><div><div class="eyebrow">A second look at generated UI</div><h1>Looks familiar. But why?</h1><p>Paste your HTML, CSS, or JSX. Find the recurring patterns that make an interface feel a little too generated.</p></div><div class="stamp">22 surface checks<br>7 pattern categories<br>0 network requests</div></section>
+<div class="workspace">
+<section><div class="panel"><div class="panel-head"><h2><label for="code-input">Source to inspect</label></h2><span class="meta">HTML / CSS / JSX</span></div><div class="editor-tools"><span>Editable source</span><span id="line-count">Sample loaded</span></div><textarea id="code-input" spellcheck="false" aria-describedby="source-note">&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;utf-8&quot;&gt;
+  &lt;title&gt;Orbit — your next idea starts here&lt;/title&gt;
+  &lt;style&gt;
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      color: #172033;
+      background: #fafaff;
+    }
+    .hero {
+      position: relative;
+      padding: 96px 24px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .hero-blob {
+      position: absolute;
+      width: 440px;
+      height: 440px;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899);
+      filter: blur(64px);
+      border-radius: 50%;
+      top: -100px;
+      right: -80px;
+    }
+    .hero-content {
+      position: relative;
+      max-width: 760px;
+      margin: auto;
+    }
+    h1 {
+      font-size: 64px;
+      letter-spacing: -0.05em;
+      line-height: 1.05;
+    }
+    .gradient-text {
+      background: linear-gradient(90deg, #8b5cf6, #ec4899);
+      background-clip: text;
+      color: transparent;
+    }
+    .features {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      padding: 48px;
+    }
+    .feature {
+      padding: 24px;
+      border: 1px solid #e2e5ed;
+      border-radius: 16px;
+    }
+    .pricing-card {
+      background: rgba(255, 255, 255, 0.35);
+      backdrop-filter: blur(16px);
+      border: 1px solid #fff;
+      border-radius: 24px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+      padding: 40px;
+      max-width: 420px;
+      margin: 32px auto;
+    }
+    .cta {
+      border-radius: 9999px;
+      padding: 16px 32px;
+      background: #242b49;
+      color: white;
+      border: 0;
+    }
+    footer {
+      padding: 32px;
+      text-align: center;
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;main&gt;
+    &lt;section class=&quot;hero&quot;&gt;
+      &lt;div class=&quot;hero-blob&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;hero-content&quot;&gt;
+        &lt;p&gt;MEET YOUR NEW WORKSPACE&lt;/p&gt;
+        &lt;h1&gt;Unlock your potential with &lt;span class=&quot;gradient-text&quot;&gt;Orbit&lt;/span&gt;&lt;/h1&gt;
+        &lt;p&gt;A seamless way to bring your team&#x27;s ideas together.&lt;/p&gt;
+        &lt;button class=&quot;cta&quot;&gt;Let&#x27;s dive in&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+    &lt;section class=&quot;features&quot;&gt;
+      &lt;article class=&quot;feature&quot;&gt;
+        &lt;span&gt;🚀&lt;/span&gt;
+        &lt;h2&gt;Start with a spark&lt;/h2&gt;
+        &lt;p&gt;Capture notes and turn them into a shared plan.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;article class=&quot;feature&quot;&gt;
+        &lt;span&gt;✨&lt;/span&gt;
+        &lt;h2&gt;Make room for ideas&lt;/h2&gt;
+        &lt;p&gt;Keep sketches, drafts, and decisions in one place.&lt;/p&gt;
+      &lt;/article&gt;
+      &lt;article class=&quot;feature&quot;&gt;
+        &lt;span&gt;💡&lt;/span&gt;
+        &lt;h2&gt;Work together&lt;/h2&gt;
+        &lt;p&gt;Give everyone a clear view of what happens next.&lt;/p&gt;
+      &lt;/article&gt;
+    &lt;/section&gt;
+    &lt;section class=&quot;pricing-card&quot;&gt;
+      &lt;h2&gt;One plan. A little more focus.&lt;/h2&gt;
+      &lt;p&gt;$12 per person / month&lt;/p&gt;
+      &lt;ul&gt;
+        &lt;li&gt;Unlimited project notes&lt;/li&gt;
+        &lt;li&gt;Shared team boards&lt;/li&gt;
+        &lt;li&gt;Weekly progress summaries&lt;/li&gt;
+      &lt;/ul&gt;
+      &lt;button class=&quot;cta&quot;&gt;Try Orbit&lt;/button&gt;
+    &lt;/section&gt;
+  &lt;/main&gt;
+  &lt;footer&gt;Orbit · A fictional product for a real smell test.&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</textarea><div class="actions"><button id="analyze" type="button">Analyze source</button><button id="load-sample" type="button">Load sample</button></div></div><p class="privacy" id="source-note">Everything stays in this tab. Your source is never executed or uploaded.</p></section>
+<section class="panel" aria-labelledby="report-heading"><div class="panel-head"><h2 id="report-heading">The smell report</h2><span class="meta" id="report-state" aria-live="polite">Checking sample…</span></div><div class="summary"><div class="stat"><strong id="flag-count">—</strong><span>patterns flagged</span></div><div class="stat"><strong id="clear-count">—</strong><span>checks clear</span></div><div class="stat"><strong>22</strong><span>rules checked</span></div></div><p class="report-note">A flag is a review prompt, not a verdict. Matches show the first occurrence.</p><div id="results"></div></section>
+</div>
+<footer><span>Pattern matching, not mind reading. These checks cannot tell you who wrote the code.</span><span>SMELL TEST / v1.0</span></footer>
+<noscript>Enable JavaScript to run the 22 local pattern checks. The sample remains available in the editor.</noscript>
+</main>
+<script>
+(() => {
+'use strict';
+const sampleSource = "<!doctype html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"utf-8\">\n  <title>Orbit \u2014 your next idea starts here</title>\n  <style>\n    body {\n      margin: 0;\n      font-family: Arial, sans-serif;\n      color: #172033;\n      background: #fafaff;\n    }\n    .hero {\n      position: relative;\n      padding: 96px 24px;\n      text-align: center;\n      overflow: hidden;\n    }\n    .hero-blob {\n      position: absolute;\n      width: 440px;\n      height: 440px;\n      background: linear-gradient(135deg, #8b5cf6, #ec4899);\n      filter: blur(64px);\n      border-radius: 50%;\n      top: -100px;\n      right: -80px;\n    }\n    .hero-content {\n      position: relative;\n      max-width: 760px;\n      margin: auto;\n    }\n    h1 {\n      font-size: 64px;\n      letter-spacing: -0.05em;\n      line-height: 1.05;\n    }\n    .gradient-text {\n      background: linear-gradient(90deg, #8b5cf6, #ec4899);\n      background-clip: text;\n      color: transparent;\n    }\n    .features {\n      display: grid;\n      grid-template-columns: repeat(3, 1fr);\n      gap: 24px;\n      padding: 48px;\n    }\n    .feature {\n      padding: 24px;\n      border: 1px solid #e2e5ed;\n      border-radius: 16px;\n    }\n    .pricing-card {\n      background: rgba(255, 255, 255, 0.35);\n      backdrop-filter: blur(16px);\n      border: 1px solid #fff;\n      border-radius: 24px;\n      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);\n      padding: 40px;\n      max-width: 420px;\n      margin: 32px auto;\n    }\n    .cta {\n      border-radius: 9999px;\n      padding: 16px 32px;\n      background: #242b49;\n      color: white;\n      border: 0;\n    }\n    footer {\n      padding: 32px;\n      text-align: center;\n    }\n  </style>\n</head>\n<body>\n  <main>\n    <section class=\"hero\">\n      <div class=\"hero-blob\"></div>\n      <div class=\"hero-content\">\n        <p>MEET YOUR NEW WORKSPACE</p>\n        <h1>Unlock your potential with <span class=\"gradient-text\">Orbit</span></h1>\n        <p>A seamless way to bring your team's ideas together.</p>\n        <button class=\"cta\">Let's dive in</button>\n      </div>\n    </section>\n    <section class=\"features\">\n      <article class=\"feature\">\n        <span>\ud83d\ude80</span>\n        <h2>Start with a spark</h2>\n        <p>Capture notes and turn them into a shared plan.</p>\n      </article>\n      <article class=\"feature\">\n        <span>\u2728</span>\n        <h2>Make room for ideas</h2>\n        <p>Keep sketches, drafts, and decisions in one place.</p>\n      </article>\n      <article class=\"feature\">\n        <span>\ud83d\udca1</span>\n        <h2>Work together</h2>\n        <p>Give everyone a clear view of what happens next.</p>\n      </article>\n    </section>\n    <section class=\"pricing-card\">\n      <h2>One plan. A little more focus.</h2>\n      <p>$12 per person / month</p>\n      <ul>\n        <li>Unlimited project notes</li>\n        <li>Shared team boards</li>\n        <li>Weekly progress summaries</li>\n      </ul>\n      <button class=\"cta\">Try Orbit</button>\n    </section>\n  </main>\n  <footer>Orbit \u00b7 A fictional product for a real smell test.</footer>\n</body>\n</html>";
+const smellRules = [
+ ['purple-pink','Purple-to-pink gradient','color/gradient','high',/(linear-gradient\([^;\n]*(?:#8b5cf6|purple)[^;\n]*(?:#ec4899|pink)[^;\n]*\))/i],
+ ['gradient-text','Gradient-clipped headline','color/gradient','high',/((?:-webkit-)?background-clip\s*:\s*text|\bbg-clip-text\b)/i],
+ ['gradient-direction','Utility gradient background','color/gradient','medium',/(\bbg-gradient-to-[a-z]+\b)/i],
+ ['backdrop','Glassmorphism blur','blur effects','high',/(backdrop-filter\s*:\s*blur\([^)]+\)|\bbackdrop-blur(?:-[\w]+)?\b)/i],
+ ['blob','Oversized ambient blur','blur effects','high',/(\bfilter\s*:\s*blur\((?:[4-9]\d|\d{3,})px\)|\bblur-3xl\b)/i],
+ ['emoji','Emoji used as an icon','iconography','medium',/(<span[^>]*>\s*[🚀✨💡🔥⚡🎯🎉💎🌟✅]+\s*<\/span>)/u],
+ ['sparkles','Sparkles icon component','iconography','low',/(<Sparkles\b[^>]*\/?\s*>)/i],
+ ['pill','Pill-shaped controls','shape/shadow','low',/(border-radius\s*:\s*9999px|\brounded-full\b)/i],
+ ['round','Extra-rounded cards','shape/shadow','medium',/(border-radius\s*:\s*(?:2[4-9]|[3-9]\d)px|\brounded-3xl\b)/i],
+ ['shadow','Deep floating-card shadow','shape/shadow','medium',/(box-shadow\s*:\s*0\s+20px\s+60px[^;\n]*|\bshadow-2xl\b)/i],
+ ['dive','“Let’s dive in”','copy clichés','medium',/(let['’]s dive in)/i],
+ ['potential','“Unlock your potential”','copy clichés','high',/(unlock your (?:full )?potential)/i],
+ ['seamless','“Seamless” promise','copy clichés','low',/(\bseamless(?:ly)?\b)/i],
+ ['revolution','“Revolutionize” promise','copy clichés','high',/(\brevolutioni[sz]e\b)/i],
+ ['next-level','“Next level” promise','copy clichés','medium',/(\bnext[ -]level\b)/i],
+ ['game-changer','“Game changer” claim','copy clichés','medium',/(\bgame[ -]changer\b)/i],
+ ['digital','“Digital landscape” copy','copy clichés','low',/(\b(?:ever-evolving )?digital landscape\b)/i],
+ ['three-columns','Three-column feature grid','layout','low',/(grid-template-columns\s*:\s*repeat\(3,\s*1fr\)|\bgrid-cols-3\b)/i],
+ ['screen-hero','Full-screen hero','layout','medium',/(min-height\s*:\s*100vh|\bmin-h-screen\b)/i],
+ ['bento','Bento-grid labeling','layout','low',/(\bbento(?:-grid)?\b)/i],
+ ['tight','Very tight headline tracking','typography','low',/(letter-spacing\s*:\s*-0\.0[5-9]em|\btracking-tighter\b)/i],
+ ['huge','Oversized display type','typography','medium',/(font-size\s*:\s*(?:9[6-9]|1\d{2})px|\btext-(?:8|9)xl\b)/i]
+].map(([id,title,category,severity,regex]) => ({id,title,category,severity,regex}));
+const sourceInput = document.getElementById('code-input');
+const reportList = document.getElementById('results');
+function element(tag, className, content) {
+ const node = document.createElement(tag);
+ node.className = className;
+ node.textContent = content;
+ return node;
+}
+function updateLineCount() {
+ document.getElementById('line-count').textContent = sourceInput.value.split('\n').length + ' lines';
+}
+function analyzeSource() {
+ reportList.replaceChildren();
+ let flaggedCount = 0;
+ const checkedRules = smellRules.map(rule => ({rule, match: sourceInput.value.match(rule.regex)}));
+ checkedRules.sort((a,b) => Number(Boolean(b.match)) - Number(Boolean(a.match)));
+ for (const {rule,match} of checkedRules) {
+  const row = element('article','rule-row','');
+  row.dataset.status = match ? 'flagged' : 'clear';
+  row.dataset.severity = rule.severity;
+  row.dataset.ruleId = rule.id;
+  const topLine = element('div','rule-top','');
+  topLine.append(element('span','rule-state',match ? 'Flagged' : 'Clear'),element('span','rule-title',rule.title),element('span','severity',rule.severity));
+  row.append(topLine,element('p','rule-detail',rule.category));
+  if (match) { flaggedCount++; row.append(element('code','match-snippet',match[1])); }
+  reportList.append(row);
+ }
+ document.getElementById('flag-count').textContent = flaggedCount;
+ document.getElementById('clear-count').textContent = smellRules.length - flaggedCount;
+ document.getElementById('report-state').textContent = flaggedCount + ' flagged · analysis complete';
+ updateLineCount();
+}
+document.getElementById('analyze').addEventListener('click',analyzeSource);
+document.getElementById('load-sample').addEventListener('click',() => { sourceInput.value = sampleSource; analyzeSource(); });
+sourceInput.addEventListener('input',() => { updateLineCount(); document.getElementById('report-state').textContent = 'Source changed · analyze to update'; });
+sourceInput.value = sampleSource;
+analyzeSource();
+})();
+</script>
+</body>
+</html>
